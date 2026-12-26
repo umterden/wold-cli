@@ -1,0 +1,36 @@
+[package]
+name = "wold-cli"
+description = "The `wold` command: connects coding agents to Wold"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.99"
+license = "MIT"
+homepage = "https://wold.cloud"
+repository = "https://github.com/umterden/wold-cli"
+publish = false
+
+[lints.rust]
+unsafe_code = "forbid"
+
+[[bin]]
+name = "wold"
+path = "src/main.rs"
+
+[dependencies]
+anstream = "1"
+anyhow = "1"
+ctrlc = "3"
+rpassword = "7"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+sha2 = "0.11"
+ureq = { version = "3", features = ["json"] }
+which = "8"
+
+[dev-dependencies]
+axum = "0.8"
+tokio = { version = "1", features = ["full"] }
+
+[profile.release]
+lto = "thin"
+strip = "symbols"

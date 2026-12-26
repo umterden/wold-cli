@@ -1,0 +1,69 @@
+name: programs
+
+# Builds the programs behind wold.cloud/indir. Publishing them is a separate step.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { runner: windows-latest, targets: x86_64-pc-windows-msvc }
+          - { runner: ubuntu-latest, targets: x86_64-unknown-linux-musl }
+          # One machine builds both.
+          - { runner: macos-latest, targets: aarch64-apple-darwin x86_64-apple-darwin }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    defaults:
+      run:
+        shell: bash
+    env:
+      # No Visual C++ runtime needed on the computers it goes to.
+      CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: -C target-feature=+crt-static
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install && rustup target add ${{ matrix.targets }}
+      - if: runner.os == 'Linux'
+        run: sudo apt-get install -y -q musl-tools
+      - run: |
+          mkdir out
+          for target in ${{ matrix.targets }}; do
+            cargo build --release --locked --target "$target"
+            case "$target" in
+              x86_64-pc-windows-msvc) cp "target/$target/release/wold.exe" out/wold-windows-x64.exe ;;
+              x86_64-unknown-linux-musl) cp "target/$target/release/wold" out/wold-linux-x64 ;;
+              aarch64-apple-darwin) cp "target/$target/release/wold" out/wold-mac-arm64 ;;
+              x86_64-apple-darwin) cp "target/$target/release/wold" out/wold-mac-x64 ;;
+            esac
+          done
+          ls -l out
+      - run: |
+          case "$RUNNER_OS" in
+            Windows) out/wold-windows-x64.exe --version ;;
+            Linux) out/wold-linux-x64 --version ;;
+            macOS) for wold in out/wold-mac-*; do "$wold" --version; "$wold" yardim; done ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ runner.os }}
+          path: out
+          retention-days: 1
+
+  collect:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: indir
+          merge-multiple: true
+      - run: cd indir && sha256sum wold-* | tee SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: indir
+          path: indir
+          retention-days: 14
