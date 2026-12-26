@@ -247,8 +247,10 @@ async fn it_replaces_itself() {
     let mut new = old.clone();
     new.extend(b"newer");
 
-    let file = match std::env::consts::OS {
-        "windows" => "wold-windows-x64.exe",
+    let file = match (std::env::consts::OS, std::env::consts::ARCH) {
+        ("windows", _) => "wold-windows-x64.exe",
+        ("macos", "aarch64") => "wold-mac-arm64",
+        ("macos", _) => "wold-mac-x64",
         _ => "wold-linux-x64",
     };
     let site = async |bytes: Vec<u8>, promised: &[u8]| {
