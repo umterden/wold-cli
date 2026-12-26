@@ -1,0 +1,16 @@
+name: Yeni araç
+description: Listede olmayan bir kod aracı
+labels: [araç]
+body:
+  - type: input
+    id: tool
+    attributes:
+      label: Hangi araç?
+      description: Aracın sayfasına bağlantı ver
+    validations:
+      required: true
+  - type: textarea
+    id: tried
+    attributes:
+      label: "`wold calistir <araç>` ile denedin mi?"
+      description: Çalıştıysa ya da çalışmadıysa ne gördüğünü yaz

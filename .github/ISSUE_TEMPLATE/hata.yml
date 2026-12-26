@@ -1,0 +1,22 @@
+name: Hata
+description: Komut ya da açtığı araç çalışmıyor
+labels: [hata]
+body:
+  - type: markdown
+    attributes:
+      value: "**API anahtarını, parolanı ve özel bilgilerini yazma.** Burayı herkes görür."
+  - type: textarea
+    id: what
+    attributes:
+      label: Ne oldu?
+      description: Hangi komutu yazdın, ne bekliyordun, ne gördün? Hata mesajını da ekle.
+    validations:
+      required: true
+  - type: input
+    id: where
+    attributes:
+      label: Nerede oldu?
+      description: İşletim sistemi, `wold --version` çıktısı ve açtığın aracın sürümü
+      placeholder: Windows 11, wold 0.1.0, Claude Code 2.1
+    validations:
+      required: true
