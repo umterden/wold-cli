@@ -62,12 +62,12 @@ impl Model {
     /// The group it is shown in.
     pub fn kind(&self) -> &'static str {
         if self.flex {
-            return "Flex (yarı fiyat, kesilebilir, mesajını tanımadığımız satıcılar görür)";
+            return "Ekonomik (daha ucuz, kesilebilir, mesajını tanımadığımız satıcılar görür)";
         }
         match (self.uncensored, self.zero_retention) {
             (true, _) => "Sansürsüz",
-            (false, true) => "ZDR (mesajını saklamayan firmalar çalıştırır)",
-            (false, false) => "Normal",
+            (false, true) => "Saklamayan (firma mesajını saklamadığını bildirir)",
+            (false, false) => "Standart (firma mesajını bir süre saklayabilir)",
         }
     }
 

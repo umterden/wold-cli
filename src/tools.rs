@@ -246,7 +246,7 @@ pub fn kimi(setup: &Setup, start: &mut Start) -> Result<()> {
 pub fn aider(setup: &Setup, start: &mut Start) -> Result<()> {
     if setup.model.flex {
         bail!(
-            "Aider dosya değişikliklerini düz metin olarak alır, Wold Koruma onları denetleyemez. Bu yüzden Flex modellerle açılmaz. `wold model` ile başka bir model seç."
+            "Aider dosya değişikliklerini düz metin olarak alır, Wold Koruma onları denetleyemez. Bu yüzden Ekonomik (Flex) modellerle açılmaz. `wold model` ile başka bir model seç."
         );
     }
     // Projects often keep an OpenAI key in their `.env`, which aider reads.

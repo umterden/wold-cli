@@ -575,7 +575,10 @@ async fn aider_does_not_start_with_a_flex_model() {
     desk.pretend("codex");
     let (code, _, error) = desk.run(&["aider", "soru"], "").await;
     assert_eq!(code, Some(1));
-    assert!(error.contains("Flex modellerle açılmaz"), "{error}");
+    assert!(
+        error.contains("Ekonomik (Flex) modellerle açılmaz"),
+        "{error}"
+    );
     let (code, _, error) = desk.run(&["codex", "soru"], "").await;
     assert_eq!(code, Some(7), "{error}");
 }
