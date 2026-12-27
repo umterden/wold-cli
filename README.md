@@ -32,7 +32,7 @@ curl -fsSL https://wold.cloud/kur.sh | sh
 
 Sonra projenin klasöründe `wold claude` yaz.
 
-> Wold ücretsiz ve davetli bir beta. Anahtar için önce [siteden](https://wold.cloud) davet iste.
+> Wold ücretsiz bir beta. Anahtar için önce [hesap aç](https://console.wold.cloud/kayit), kart istemiyoruz.
 
 ## Araçlar
 
