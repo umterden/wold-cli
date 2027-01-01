@@ -83,6 +83,10 @@ fn everything() -> String {
     let (first, second) = (format!("{},", first.join(", ")), second.join(", "));
     tools.push(("<araç>", &first));
     tools.push(("", &second));
+    tools.push((
+        "masaustu",
+        "OpenCode'un masaüstü uygulaması, Wold içinde hazır",
+    ));
     tools.push(("calistir <...>", "Başka bir programı Wold ile aç"));
     group(&mut text, "Kod aracını aç", &tools);
     group(&mut text, "Sor ve bak", &LOOK);

@@ -6,6 +6,7 @@
 
 mod agent;
 mod api;
+mod app;
 mod ask;
 mod bridge;
 mod config;
@@ -49,6 +50,7 @@ fn main() -> ExitCode {
             let (agent, how) = (word(), word());
             keep::change(agent.as_deref(), how.as_deref())
         }
+        Some("masaustu" | "masaüstü" | "desktop") => app::open(),
         Some(keep::COMMAND) => keep::give_key(),
         Some(bridge::COMMAND) => bridge::run(),
         Some("guncelle" | "güncelle" | "update") => update::run(),

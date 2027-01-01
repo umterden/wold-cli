@@ -67,6 +67,7 @@ Aracın adından sonra yazdıkların araca olduğu gibi gider: `wold claude --co
 | `wold durum` | Bu ayki kullanımın ve kalan hakkın |
 | `wold model [ad]` | Modeli gösterir veya değiştirir |
 | `wold kalici [araç]` | Wold'u OpenCode, Claude Code veya Codex'te hep açık tutar. Sonuna `kapat` yazınca geri alır |
+| `wold masaustu` | OpenCode'un masaüstü uygulamasını Wold modelleriyle açar. Yoksa kurulum dosyasını kendi sitesinden indirtir |
 | `wold arama` | Claude Code, OpenCode ve Kilo Code'a web araması ekler |
 | `wold tasarruf` | Claude Code'u daha az araçla, daha ucuza açar. Baştan açık |
 | `wold kur` | Anahtarını ve modelini baştan sorar |
@@ -79,6 +80,7 @@ Aracın adından sonra yazdıkların araca olduğu gibi gider: `wold claude --co
 - **Claude Code ve Codex'te önce sorar.** Hayır dersen yalnız `claude` yazınca eskisi gibi açılır. Diğer araçların ayarına dokunmaz.
 - **Eklediğini geri alır.** `wold kalici <araç> kapat` ve `wold cikis` eski ayarını geri koyar. İçinde yorum olan JSON dosyasını değiştirmez.
 - **Anahtarın kendi klasöründeki `config.json` dosyasında durur.** macOS ve Linux'ta dosyayı yalnız sen okuyabilirsin. Araca ortam değişkeniyle verilir, komut satırına veya aracın ayarlarına konmaz. Kalıcı ayar açıkken OpenCode onu aynı klasördeki `key` dosyasından, Claude Code ve Codex `wold` komutundan okur.
+- **Kurulum dosyası çalıştırmaz.** `wold masaustu`, uygulama yoksa yalnız tarayıcıda OpenCode'un indirme adresini açar.
 - **Üç yere bağlanır:** `api.wold.cloud`, yeni sürüm için `wold.cloud` ve web aramasını açarsan seçtiğin arama firması. Kullanım bilgisi toplamaz.
 - **Kendi kendine güncellenmez.** `wold guncelle` yazınca inen dosyanın SHA-256 özetini sitedeki listeyle karşılaştırır, tutmazsa eskisi kalır.
 
@@ -103,6 +105,7 @@ Testler gerçek Wold'a bağlanmaz, `tests/world` içindeki küçük sahte sunucu
 | `src/agent.rs`, `src/tools.rs` | Araçların listesi ve her birinin nasıl ayarlandığı |
 | `src/api.rs` | Wold'a sorulan sorular |
 | `src/config.rs` | Anahtar ve ayarlar |
+| `src/app.rs` | OpenCode uygulamasını bulma ve açma |
 | `src/keep.rs` | Wold'u aracın kendi ayarına ekleme ve geri alma |
 | `src/search.rs`, `src/provider.rs`, `src/bridge.rs` | Web araması |
 | `src/saving.rs` | Claude Code'u daha az araçla açma |

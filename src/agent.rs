@@ -235,10 +235,15 @@ pub fn settings_for<'a>(
     config: &'a Config,
     models: &'a [Model],
 ) -> Result<Setup<'a>> {
+    // OpenCode may be here as an app only. Then we take it for a new one.
+    let program = match agent.program() {
+        Err(_) if agent.command == OPENCODE => OPENCODE.into(),
+        found => found?,
+    };
     let model = models.iter().find(|m| m.is(&config.model));
     Ok(Setup {
         // It lives as long as we do, and that is not long.
-        program: Box::leak(agent.program()?.into_boxed_path()),
+        program: Box::leak(program.into_boxed_path()),
         config,
         address: Box::leak(
             crate::api::address("WOLD_API_URL", crate::api::ADDRESS)?.into_boxed_str(),
