@@ -344,7 +344,16 @@ pub fn opencode(modern: bool, address: &str, model: &Model, models: &[Model]) ->
         .map(|m| {
             let output = m.max_output_tokens.min(LONGEST_ANSWER);
             let limit = json!({ "context": m.context_tokens, "output": output });
-            (m.id.clone(), json!({ "name": m.name, "limit": limit }))
+            let mut entry = json!({ "name": m.name, "limit": limit });
+            // Otherwise it sends pictures to models that cannot see them.
+            if modern {
+                entry["capabilities"] =
+                    json!({ "tools": true, "input": m.reads(), "output": ["text"] });
+            } else {
+                entry["attachment"] = m.images.into();
+                entry["modalities"] = json!({ "input": m.reads(), "output": ["text"] });
+            }
+            (m.id.clone(), entry)
         })
         .collect();
     let chosen = format!("wold/{}", model.id);

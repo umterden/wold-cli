@@ -68,7 +68,7 @@ pub fn pi(setup: &Setup, start: &mut Start) -> Result<()> {
         .models
         .iter()
         .map(|m| {
-            json!({ "id": m.id, "name": m.name, "reasoning": false, "input": ["text"],
+            json!({ "id": m.id, "name": m.name, "reasoning": false, "input": m.reads(),
                 "cost": { "input": 0, "output": 0, "cacheRead": 0, "cacheWrite": 0 },
                 "contextWindow": m.context_tokens, "maxTokens": m.max_output_tokens.min(LONGEST_ANSWER) })
         })
@@ -182,6 +182,7 @@ pub fn crush(setup: &Setup, start: &mut Start) -> Result<()> {
         .iter()
         .map(|m| {
             json!({ "id": m.id, "name": m.name, "context_window": m.context_tokens,
+                "supports_attachments": m.images,
                 "default_max_tokens": m.max_output_tokens.min(LONGEST_ANSWER) })
         })
         .collect();

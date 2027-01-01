@@ -43,6 +43,9 @@ pub struct Model {
     pub flex: bool,
     #[serde(default)]
     pub free: bool,
+    /// It can look at pictures.
+    #[serde(default)]
+    pub images: bool,
     #[serde(rename = "price_usd_per_million_tokens")]
     price: Price,
 }
@@ -53,6 +56,15 @@ struct Price {
 }
 
 impl Model {
+    /// What it can read, in the words most programs use.
+    pub fn reads(&self) -> &'static [&'static str] {
+        if self.images {
+            &["text", "image"]
+        } else {
+            &["text"]
+        }
+    }
+
     pub fn output_price(&self) -> f64 {
         self.price.output.parse().unwrap_or(f64::MAX)
     }
