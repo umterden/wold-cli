@@ -41,6 +41,8 @@ pub struct Model {
     pub uncensored: bool,
     #[serde(default)]
     pub flex: bool,
+    #[serde(default)]
+    pub free: bool,
     #[serde(rename = "price_usd_per_million_tokens")]
     price: Price,
 }
@@ -64,6 +66,9 @@ impl Model {
         if self.flex {
             return "Ekonomik (daha ucuz, kesilebilir, mesajını tanımadığımız satıcılar görür)";
         }
+        if self.free {
+            return "Ücretsiz (hakkından düşmez, günlük sınırı var, firma yazdıklarını okuyabilir)";
+        }
         match (self.uncensored, self.zero_retention) {
             (true, _) => "Sansürsüz",
             (false, true) => "Saklamayan (firma mesajını saklamadığını bildirir)",
@@ -72,10 +77,13 @@ impl Model {
     }
 
     /// Whether it may do a part of the work somebody gave to `chosen`: it
-    /// must not keep more, and nobody gets an uncensored or a flex one unasked.
+    /// must not keep more, and nobody gets an uncensored, a flex or a free one
+    /// unasked. Who chose a free one pays for nothing else.
     pub fn may_help(&self, chosen: &Self) -> bool {
         self.id == chosen.id
             || !self.uncensored
+                && !self.free
+                && !chosen.free
                 && (!self.flex || chosen.flex)
                 && (self.zero_retention || !chosen.zero_retention)
     }

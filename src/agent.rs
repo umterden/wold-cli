@@ -398,6 +398,7 @@ mod tests {
             serde_json::from_value(json!({
                 "id": id, "name": id, "context_tokens": 1000, "max_output_tokens": 100,
                 "zero_retention": zero_retention, "uncensored": uncensored, "flex": id.ends_with("-flex"),
+                "free": id.starts_with("gift"),
                 "price_usd_per_million_tokens": { "output": price },
             }))
             .unwrap()
@@ -410,6 +411,7 @@ mod tests {
             model("wild", "0.5", false, true),
             model("dear-flex", "0.7", false, false),
             model("cheap-flex", "0.6", false, false),
+            model("gift", "0", false, false),
         ];
         for (chosen, small) in [
             ("kept", "kept-cheap"),
@@ -417,6 +419,7 @@ mod tests {
             ("plain", "plain-cheap"),
             ("wild", "wild"),
             ("dear-flex", "cheap-flex"),
+            ("gift", "gift"),
         ] {
             let chosen = models.iter().find(|m| m.id == chosen).unwrap();
             let settings = claude("http://localhost", "key", chosen, &models);
@@ -428,7 +431,7 @@ mod tests {
             "price_usd_per_million_tokens": { "output": "1" },
         }))
         .unwrap();
-        assert!(!old.zero_retention && !old.uncensored && !old.flex);
+        assert!(!old.zero_retention && !old.uncensored && !old.flex && !old.free);
     }
 
     #[test]

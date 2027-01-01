@@ -122,7 +122,7 @@ fn setup() -> Result<ExitCode> {
 
 fn choose(models: &mut [Model]) -> Result<&Model> {
     // Stable, so the order inside a group stays the one of the panel.
-    models.sort_by_key(|m| (m.uncensored, m.flex, !m.zero_retention));
+    models.sort_by_key(|m| (m.uncensored, m.free, m.flex, !m.zero_retention));
     let first = models
         .first()
         .context("Şu an açık model yok. Biraz sonra yeniden dene.")?;
