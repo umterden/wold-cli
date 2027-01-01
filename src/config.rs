@@ -18,6 +18,9 @@ pub struct Config {
     /// On until the person says otherwise. Nothing until they were told.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub saving: Option<bool>,
+    /// The agents whose person was asked about keeping Wold in them.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub asked: Vec<String>,
 }
 
 /// Where the agents look things up.
@@ -66,6 +69,39 @@ pub fn beside(name: &str, text: &str) -> Result<PathBuf> {
     Ok(path)
 }
 
+/// Writes a file that only its owner can read, all of it or nothing.
+pub fn private(name: &str, text: &[u8]) -> Result<PathBuf> {
+    let directory = directory()?;
+    let path = directory.join(name);
+    std::fs::create_dir_all(&directory)
+        .with_context(|| format!("{} açılamadı", directory.display()))?;
+    // Written aside first, so that a full disk does not lose the old one.
+    let fresh = directory.join(format!("{name}.{}.tmp", std::process::id()));
+    let mut options = std::fs::OpenOptions::new();
+    options.write(true).create(true).truncate(true);
+    #[cfg(unix)]
+    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
+    let written = options
+        .open(&fresh)
+        .and_then(|mut f| std::io::Write::write_all(&mut f, text))
+        .and_then(|()| std::fs::rename(&fresh, &path));
+    if written.is_err() {
+        let _ = std::fs::remove_file(&fresh);
+    }
+    written.with_context(|| format!("{} yazılamadı", path.display()))?;
+    Ok(path)
+}
+
+/// Removes one of our files, if there is one.
+pub fn forget(name: &str) -> Result<()> {
+    match std::fs::remove_file(directory()?.join(name)) {
+        Err(error) if error.kind() != std::io::ErrorKind::NotFound => {
+            Err(error).with_context(|| format!("{name} silinemedi"))
+        }
+        _ => Ok(()),
+    }
+}
+
 impl Config {
     pub fn load() -> Result<Option<Self>> {
         let path = file()?;
@@ -86,24 +122,8 @@ impl Config {
     }
 
     pub fn save(&self) -> Result<()> {
-        let path = file()?;
-        let directory = directory()?;
-        std::fs::create_dir_all(&directory)
-            .with_context(|| format!("{} açılamadı", directory.display()))?;
-        // Written aside first, so that a full disk does not lose the old one.
-        let fresh = directory.join(format!("config.{}.tmp", std::process::id()));
-        let mut options = std::fs::OpenOptions::new();
-        options.write(true).create(true).truncate(true);
-        #[cfg(unix)]
-        std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-        let written = options
-            .open(&fresh)
-            .and_then(|mut f| std::io::Write::write_all(&mut f, &serde_json::to_vec_pretty(self)?))
-            .and_then(|()| std::fs::rename(&fresh, &path));
-        if written.is_err() {
-            let _ = std::fs::remove_file(&fresh);
-        }
-        written.with_context(|| format!("{} yazılamadı", path.display()))
+        private("config.json", &serde_json::to_vec_pretty(self)?)?;
+        Ok(())
     }
 
     /// Whether there was one.

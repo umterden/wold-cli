@@ -30,9 +30,10 @@ const LOOK: [Row; 3] = [
     ("fis", "Son işin fişi"),
 ];
 
-const CHANGE: [Row; 6] = [
+const CHANGE: [Row; 7] = [
     ("kur", "Anahtarını gir, modelini seç"),
     ("model [ad]", "Modeli gör veya değiştir"),
+    ("kalici [araç]", "Wold araçta hep dursun: ac veya kapat"),
     ("arama", "Web araması: firmanı ve anahtarını seç"),
     (
         "tasarruf",
@@ -89,7 +90,7 @@ fn everything() -> String {
     let _ = write!(
         text,
         "\n  {SOFT}Aracın adından sonra yazdıkların araca olduğu gibi gider.\n  \
-         Araçların kendi ayarları değişmez: yalnız claude yazınca eskisi gibi açılır.{PLAIN}\n"
+         Yalnız opencode yazınca da Wold listede olur. Geri almak: wold kalici.{PLAIN}\n"
     );
     text
 }

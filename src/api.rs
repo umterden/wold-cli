@@ -10,7 +10,7 @@ use serde_json::{Value, json};
 
 use crate::receipt::Receipt;
 
-const ADDRESS: &str = "https://api.wold.cloud";
+pub const ADDRESS: &str = "https://api.wold.cloud";
 /// A sign of life arrives every 15 seconds.
 const SILENCE: Duration = Duration::from_secs(60);
 /// Money is set aside for the longest possible answer.

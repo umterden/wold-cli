@@ -3,6 +3,7 @@
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::process::{Command, ExitCode};
+use std::sync::OnceLock;
 use std::time::Duration;
 
 use anyhow::{Context, Result, bail};
@@ -10,7 +11,7 @@ use serde_json::{Value, json};
 
 use crate::api::{Api, Model};
 use crate::config::{self, Config, Search};
-use crate::{receipt, saving, search, tools};
+use crate::{keep, receipt, saving, search, tools};
 
 /// Money is set aside for the longest possible answer, so an agent that asks
 /// for more than it needs runs out of allowance early.
@@ -29,7 +30,7 @@ pub struct Agent {
 
 /// What an agent has to know.
 pub struct Setup<'a> {
-    program: &'a Path,
+    pub program: &'a Path,
     config: &'a Config,
     pub address: &'a str,
     pub key: &'a str,
@@ -67,7 +68,11 @@ const fn agent(
     }
 }
 
-const CLAUDE: &str = "claude";
+pub const CLAUDE: &str = "claude";
+pub const OPENCODE: &str = "opencode";
+pub const CODEX: &str = "codex";
+/// Where Claude Code finds the key of a session.
+pub const CLAUDE_KEY: &str = "ANTHROPIC_AUTH_TOKEN";
 
 /// Each of these was tried with a real model before it came here.
 pub static AGENTS: [Agent; 13] = [
@@ -82,15 +87,10 @@ pub static AGENTS: [Agent; 13] = [
     },
     Agent {
         searches: true,
-        ..agent(
-            "opencode",
-            "OpenCode",
-            "https://opencode.ai",
-            start_opencode,
-        )
+        ..agent(OPENCODE, "OpenCode", "https://opencode.ai", start_opencode)
     },
     agent(
-        "codex",
+        CODEX,
         "Codex",
         "https://developers.openai.com/codex/cli",
         tools::codex,
@@ -201,6 +201,10 @@ fn begin(
             saving::tell_once(&mut config)?;
         }
     }
+    if let Some(agent) = agent {
+        // A question would only be in the way of a single command.
+        keep::on_start(agent, &mut config, &models, args.is_empty());
+    }
     let setup = Setup {
         program,
         config: &config,
@@ -223,6 +227,27 @@ fn begin(
     show_receipt(&api, start);
     let code = status.code().and_then(|c| u8::try_from(c).ok());
     Ok(code.map_or(ExitCode::FAILURE, ExitCode::from))
+}
+
+/// The same things, for the settings that stay.
+pub fn settings_for<'a>(
+    agent: &Agent,
+    config: &'a Config,
+    models: &'a [Model],
+) -> Result<Setup<'a>> {
+    let model = models.iter().find(|m| m.is(&config.model));
+    Ok(Setup {
+        // It lives as long as we do, and that is not long.
+        program: Box::leak(agent.program()?.into_boxed_path()),
+        config,
+        address: Box::leak(
+            crate::api::address("WOLD_API_URL", crate::api::ADDRESS)?.into_boxed_str(),
+        ),
+        key: &config.key,
+        model: model.context("Model artık açık değil. Yenisini seç: wold model")?,
+        models,
+        search: config.search.as_ref(),
+    })
 }
 
 fn start_claude(setup: &Setup, start: &mut Start) -> Result<()> {
@@ -267,10 +292,18 @@ fn start_claude(setup: &Setup, start: &mut Start) -> Result<()> {
     Ok(())
 }
 
+/// OpenCode changed the shape of its settings with version 2.
+pub fn is_modern(opencode: &Path) -> bool {
+    static KNOWN: OnceLock<bool> = OnceLock::new();
+    *KNOWN.get_or_init(|| {
+        let version = Command::new(opencode).arg("--version").output();
+        let version = version.map(|o| String::from_utf8_lossy(&o.stdout).into_owned());
+        major(&version.unwrap_or_default()).is_none_or(|v| v >= 2)
+    })
+}
+
 fn start_opencode(setup: &Setup, start: &mut Start) -> Result<()> {
-    let version = Command::new(setup.program).arg("--version").output();
-    let version = version.map(|o| String::from_utf8_lossy(&o.stdout).into_owned());
-    let modern = major(&version.unwrap_or_default()).is_none_or(|v| v >= 2);
+    let modern = is_modern(setup.program);
     if modern {
         stand_alone(&mut start.args);
     }
@@ -301,7 +334,7 @@ fn show_receipt(api: &Api, start: i64) {
     }
 }
 
-fn claude(
+pub fn claude(
     address: &str,
     key: &str,
     model: &Model,
@@ -317,7 +350,7 @@ fn claude(
     let longest = model.max_output_tokens.min(LONGEST_ANSWER);
     vec![
         ("ANTHROPIC_BASE_URL", address.to_owned()),
-        ("ANTHROPIC_AUTH_TOKEN", key.to_owned()),
+        (CLAUDE_KEY, key.to_owned()),
         ("ANTHROPIC_MODEL", id.clone()),
         ("ANTHROPIC_DEFAULT_FABLE_MODEL", id.clone()),
         ("ANTHROPIC_DEFAULT_OPUS_MODEL", id.clone()),
@@ -336,7 +369,7 @@ fn claude(
     ]
 }
 
-/// OpenCode changed the shape of its settings with version 2.
+/// What OpenCode has to know, in the shape of its version.
 pub fn opencode(modern: bool, address: &str, model: &Model, models: &[Model]) -> Value {
     let base = format!("{address}/v1");
     let list: serde_json::Map<String, Value> = models

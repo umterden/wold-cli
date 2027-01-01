@@ -1,8 +1,8 @@
 //! `wold`: one command that connects coding agents to Wold.
 //!
-//! It never touches the settings of those agents. They are started with
-//! their address and key in the environment, so that a plain `claude` keeps
-//! working as before.
+//! An agent is started with its address and key in the environment. `keep`
+//! also writes Wold into the settings of some, so that they find it without
+//! us, and takes it out again. The key stays with us in both cases.
 
 mod agent;
 mod api;
@@ -10,6 +10,7 @@ mod ask;
 mod bridge;
 mod config;
 mod home;
+mod keep;
 mod provider;
 mod receipt;
 mod saving;
@@ -43,6 +44,12 @@ fn main() -> ExitCode {
                 .map(|a| a.to_string_lossy().into_owned())
                 .as_deref(),
         ),
+        Some("kalici" | "kalıcı") => {
+            let mut word = || args.next().map(|a| a.to_string_lossy().into_owned());
+            let (agent, how) = (word(), word());
+            keep::change(agent.as_deref(), how.as_deref())
+        }
+        Some(keep::COMMAND) => keep::give_key(),
         Some(bridge::COMMAND) => bridge::run(),
         Some("guncelle" | "güncelle" | "update") => update::run(),
         Some("model") => model(args.next().map(|a| a.to_string_lossy().into_owned())),
@@ -92,14 +99,17 @@ fn setup() -> Result<ExitCode> {
     let mut models = api.models()?;
     let model = choose(&mut models)?.id.clone();
     let before = Config::load().ok().flatten();
-    let (search, saving) = before.map_or((None, None), |c| (c.search, c.saving));
+    let (search, saving, asked) =
+        before.map_or_else(Default::default, |c| (c.search, c.saving, c.asked));
     let mut config = Config {
         key,
         model,
         search,
         saving,
+        asked,
     };
     config.save()?;
+    keep::refresh(&config, &models);
     search::ask_once(&mut config)?;
     println!("\nHazır. Model: {}\n", config.model);
 
@@ -196,6 +206,7 @@ fn model(wanted: Option<String>) -> Result<ExitCode> {
         }
     };
     config.save()?;
+    keep::refresh(&config, &models);
     println!("Model: {}", config.model);
     Ok(ExitCode::SUCCESS)
 }
@@ -210,6 +221,7 @@ fn last_receipt() -> Result<ExitCode> {
 }
 
 fn leave() -> Result<ExitCode> {
+    keep::forget()?;
     if Config::remove()? {
         println!("Anahtar bu bilgisayardan silindi. Tamamen durdurmak için Console'dan iptal et.");
     } else {

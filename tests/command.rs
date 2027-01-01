@@ -39,6 +39,12 @@ impl Desk {
             .env("WOLD_SITE_URL", "http://127.0.0.1:9")
             .env("WOLD_SEARCH_URL", "http://127.0.0.1:9")
             .env("PATH", std::env::join_paths(places).unwrap())
+            // Never the settings of whoever runs the tests.
+            .env("HOME", self.home.join("me"))
+            .env("USERPROFILE", self.home.join("me"))
+            .env("XDG_CONFIG_HOME", self.home.join("me/.config"))
+            .env_remove("CLAUDE_CONFIG_DIR")
+            .env_remove("CODEX_HOME")
             .env("ANTHROPIC_API_KEY", "somebody-elses")
             .stdin(Stdio::null());
         command
@@ -581,4 +587,99 @@ async fn aider_does_not_start_with_a_flex_model() {
     );
     let (code, _, error) = desk.run(&["codex", "soru"], "").await;
     assert_eq!(code, Some(7), "{error}");
+}
+
+#[tokio::test]
+async fn it_stays_in_the_settings_until_it_is_taken_out() {
+    let world = World::start().await;
+    world.model("good", &["ok"]).await;
+    let desk = Desk::new(&world);
+    for name in ["opencode", "claude", "codex"] {
+        desk.pretend(name);
+    }
+    desk.run(&["kur"], &format!("{}\n", world.me.key)).await;
+    let me = desk.home.join("me");
+    let files = [
+        (
+            "opencode",
+            me.join(".config/opencode/opencode.json"),
+            "{\n  \"model\": \"other/mine\",\n  \"theme\": \"dark\"\n}\n",
+        ),
+        (
+            "claude",
+            me.join(".claude/settings.json"),
+            "{\n  \"env\": {\n    \"ANTHROPIC_MODEL\": \"opus\",\n    \"MINE\": \"1\"\n  }\n}\n",
+        ),
+        (
+            "codex",
+            me.join(".codex/config.toml"),
+            "# mine\nmodel = \"gpt\"\n\n[tui]\nnotifications = true\n",
+        ),
+    ];
+    for (_, file, text) in &files {
+        std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+        std::fs::write(file, text).unwrap();
+    }
+    let read = |file: &PathBuf| std::fs::read_to_string(file).unwrap();
+
+    // OpenCode only gets a longer list, so a plain start is enough.
+    let (_, _, error) = desk.run(&["opencode", "--continue"], "").await;
+    assert!(error.contains("kalici opencode kapat"), "{error}");
+    let text = read(&files[0].1);
+    assert!(
+        text.contains("\"wold\"") && text.contains("other/mine"),
+        "{text}"
+    );
+    assert!(!text.contains(&world.me.key), "{text}");
+    // Said once.
+    let (_, _, error) = desk.run(&["opencode"], "").await;
+    assert!(!error.contains("kalici"), "{error}");
+    assert_eq!(read(&files[0].1), text);
+
+    // The others have an account of their own. Nobody was there to say yes.
+    for (name, file, before) in &files[1..] {
+        desk.run(&[name, "-p", "x"], "").await;
+        assert_eq!(&read(file), before);
+        let (code, _, error) = desk.run(&["kalici", name], "").await;
+        assert_eq!(code, Some(0), "{error}");
+        let text = read(file);
+        assert!(
+            text.contains("anahtar-ver") && text.contains("good"),
+            "{text}"
+        );
+        assert!(!text.contains(&world.me.key), "{text}");
+    }
+    let (_, key, _) = desk.run(&["anahtar-ver"], "").await;
+    assert_eq!(key.trim(), world.me.key);
+
+    // One is taken out by hand, the rest goes with the key.
+    let (code, _, error) = desk.run(&["kalici", "opencode", "kapat"], "").await;
+    assert_eq!(code, Some(0), "{error}");
+    assert_eq!(read(&files[0].1), files[0].2);
+    desk.run(&["opencode"], "").await;
+    assert_eq!(read(&files[0].1), files[0].2, "a no is a no");
+    desk.run(&["cikis"], "").await;
+    for (_, file, before) in &files {
+        assert_eq!(&read(file), before);
+    }
+    assert!(!desk.home.join("settings/key").exists());
+}
+
+#[tokio::test]
+async fn settings_we_cannot_read_are_left_alone() {
+    let world = World::start().await;
+    world.model("good", &["ok"]).await;
+    let desk = Desk::new(&world);
+    desk.pretend("opencode");
+    desk.run(&["kur"], &format!("{}\n", world.me.key)).await;
+    let file = desk.home.join("me/.config/opencode/opencode.json");
+    std::fs::create_dir_all(file.parent().unwrap()).unwrap();
+    let mine = "{ // mine\n \"theme\": \"dark\" }";
+    std::fs::write(&file, mine).unwrap();
+    // The session still opens.
+    let (code, out, error) = desk.run(&["opencode"], "").await;
+    assert_eq!(code, Some(7), "{error}");
+    assert!(out.contains("agent speaking"), "{out}");
+    assert!(error.contains("eklenemedi"), "{error}");
+    assert_eq!(std::fs::read_to_string(&file).unwrap(), mine);
 }

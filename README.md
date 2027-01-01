@@ -66,6 +66,7 @@ Aracın adından sonra yazdıkların araca olduğu gibi gider: `wold claude --co
 | `wold fis` | Son işin fişi |
 | `wold durum` | Bu ayki kullanımın ve kalan hakkın |
 | `wold model [ad]` | Modeli gösterir veya değiştirir |
+| `wold kalici [araç]` | Wold'u OpenCode, Claude Code veya Codex'te hep açık tutar. Sonuna `kapat` yazınca geri alır |
 | `wold arama` | Claude Code, OpenCode ve Kilo Code'a web araması ekler |
 | `wold tasarruf` | Claude Code'u daha az araçla, daha ucuza açar. Baştan açık |
 | `wold kur` | Anahtarını ve modelini baştan sorar |
@@ -74,8 +75,10 @@ Aracın adından sonra yazdıkların araca olduğu gibi gider: `wold claude --co
 
 ## Bilgisayarında neye dokunur?
 
-- **Araçların ayarına dokunmaz.** Yalnız `claude` yazarsan eskisi gibi açılır.
-- **Anahtarın kendi klasöründeki `config.json` dosyasında durur.** macOS ve Linux'ta dosyayı yalnız sen okuyabilirsin. Araca ortam değişkeniyle verilir, komut satırına veya araç için yazılan dosyalara konmaz.
+- **OpenCode'un ayarına Wold'u ekler.** Sonra yalnız `opencode` yazınca da modeller listede olur, seçtiğin model değişmez.
+- **Claude Code ve Codex'te önce sorar.** Hayır dersen yalnız `claude` yazınca eskisi gibi açılır. Diğer araçların ayarına dokunmaz.
+- **Eklediğini geri alır.** `wold kalici <araç> kapat` ve `wold cikis` eski ayarını geri koyar. İçinde yorum olan JSON dosyasını değiştirmez.
+- **Anahtarın kendi klasöründeki `config.json` dosyasında durur.** macOS ve Linux'ta dosyayı yalnız sen okuyabilirsin. Araca ortam değişkeniyle verilir, komut satırına veya aracın ayarlarına konmaz. Kalıcı ayar açıkken OpenCode onu aynı klasördeki `key` dosyasından, Claude Code ve Codex `wold` komutundan okur.
 - **Üç yere bağlanır:** `api.wold.cloud`, yeni sürüm için `wold.cloud` ve web aramasını açarsan seçtiğin arama firması. Kullanım bilgisi toplamaz.
 - **Kendi kendine güncellenmez.** `wold guncelle` yazınca inen dosyanın SHA-256 özetini sitedeki listeyle karşılaştırır, tutmazsa eskisi kalır.
 
@@ -100,6 +103,7 @@ Testler gerçek Wold'a bağlanmaz, `tests/world` içindeki küçük sahte sunucu
 | `src/agent.rs`, `src/tools.rs` | Araçların listesi ve her birinin nasıl ayarlandığı |
 | `src/api.rs` | Wold'a sorulan sorular |
 | `src/config.rs` | Anahtar ve ayarlar |
+| `src/keep.rs` | Wold'u aracın kendi ayarına ekleme ve geri alma |
 | `src/search.rs`, `src/provider.rs`, `src/bridge.rs` | Web araması |
 | `src/saving.rs` | Claude Code'u daha az araçla açma |
 | `src/receipt.rs`, `src/status.rs`, `src/home.rs` | Fiş, durum ve yardım ekranı |
@@ -115,4 +119,4 @@ Testler gerçek Wold'a bağlanmaz, `tests/world` içindeki küçük sahte sunucu
 
 [MIT lisansı](LICENSE). Wold'un sunucu kodu kapalıdır, API örnekleri [wold deposunda](https://github.com/umterden/wold).
 
-<sub>**In English:** `wold` connects 13 coding agents, such as Claude Code, Codex and OpenCode, to Wold, an AI API with a Turkish interface. It leaves their own settings alone and prints what each session cost.</sub>
+<sub>**In English:** `wold` connects 13 coding agents, such as Claude Code, Codex and OpenCode, to Wold, an AI API with a Turkish interface. It can stay in their settings, undoes that on request, and prints what each session cost.</sub>
